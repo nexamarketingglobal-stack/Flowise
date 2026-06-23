@@ -709,7 +709,7 @@ export const executeFlow = async ({
                                 break
                             }
                         } catch (e) {
-                            // error converting action to JSON
+                            logger.debug(`[server]: Failed to parse or save action for chat message ${result.id}: ${(e as Error).message}`)
                         }
                     }
                 }
@@ -852,7 +852,7 @@ export const executeFlow = async ({
                     }
                     resultText = result.text
                 } catch (e) {
-                    logger.log('[server]: Post Processing Error:', e)
+                    logger.error(`[server]: Post Processing Error: ${(e as Error).message}`, e)
                 }
             }
         } else if (result.json) resultText = '```json\n' + JSON.stringify(result.json, null, 2)

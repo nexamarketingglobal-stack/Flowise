@@ -118,8 +118,11 @@ export function getCorsOptions(): any {
                         try {
                             chatflowAllowed = await validateChatflowDomain(chatflowId, originLc, req.user?.activeWorkspaceId)
                         } catch (error) {
-                            // Log error and deny on failure
-                            console.error('Domain validation error:', error)
+                            logger.error(
+                                `[server]: Domain validation error for chatflow ${chatflowId}, origin ${originLc}: ${
+                                    (error as Error).message
+                                }`
+                            )
                             chatflowAllowed = false
                         }
                     } else if (isTTSReq) {

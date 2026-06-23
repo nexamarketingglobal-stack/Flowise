@@ -8,6 +8,7 @@ import { Between, DeleteResult, FindOptionsWhere, In } from 'typeorm'
 import { ChatMessage } from '../../database/entities/ChatMessage'
 import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import { StatusCodes } from 'http-status-codes'
+import logger from '../../utils/logger'
 import { utilGetChatMessage } from '../../utils/getChatMessage'
 import { getPageAndLimitParams } from '../../utils/pagination'
 
@@ -247,7 +248,7 @@ const removeAllChatMessages = async (req: Request, res: Response, next: NextFunc
                             isClearFromViewMessageDialog
                         )
                     } catch (e) {
-                        console.error('Error clearing chat messages')
+                        logger.error(`[server]: Error clearing chat messages for session ${sessionId}: ${(e as Error).message}`)
                     }
                 }
             }
@@ -349,7 +350,7 @@ const parseAPIResponse = (apiResponse: ChatMessage | ChatMessage[]): ChatMessage
                 parsedResponse.artifacts = JSON.parse(parsedResponse.artifacts)
             }
         } catch (e) {
-            console.error('Error parsing chat message response', e)
+            logger.warn(`[server]: Error parsing chat message response: ${(e as Error).message}`)
         }
 
         return parsedResponse

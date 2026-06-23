@@ -40,6 +40,7 @@ const deleteCredentials = async (credentialId: string, workspaceId: string): Pro
         }
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: credentialsService.deleteCredential - ${getErrorMessage(error)}`
@@ -159,9 +160,10 @@ const getCredentialById = async (credentialId: string, workspaceId: string): Pro
         }
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
-            `Error: credentialsService.createCredential - ${getErrorMessage(error)}`
+            `Error: credentialsService.getCredentialById - ${getErrorMessage(error)}`
         )
     }
 }
@@ -185,6 +187,7 @@ const updateCredential = async (credentialId: string, requestBody: any, workspac
         const dbResponse = await appServer.AppDataSource.getRepository(Credential).save(credential)
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: credentialsService.updateCredential - ${getErrorMessage(error)}`
@@ -214,6 +217,7 @@ const revealCredentialById = async (credentialId: string, workspaceId: string): 
         }
         return { plainDataObj }
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: credentialsService.revealCredentialById - ${getErrorMessage(error)}`

@@ -3,6 +3,7 @@ import { ChatFlow } from '../database/entities/ChatFlow'
 import { ApiKey } from '../database/entities/ApiKey'
 import { compareKeys } from './apiKey'
 import apikeyService from '../services/apikey'
+import logger from './logger'
 
 /**
  * Validate flow API Key, this is needed because Prediction/Upsert API is public
@@ -33,6 +34,7 @@ export const validateFlowAPIKey = async (req: Request, chatflow: ChatFlow): Prom
 
         return true
     } catch (error) {
+        logger.error(`[server]: Error validating flow API key for chatflow ${chatflow?.id}: ${(error as Error).message}`)
         return false
     }
 }
@@ -63,6 +65,7 @@ export const validateAPIKey = async (req: Request): Promise<{ isValid: boolean; 
 
         return { isValid: true, apiKey }
     } catch (error) {
+        logger.error(`[server]: Error validating API key: ${(error as Error).message}`)
         return { isValid: false }
     }
 }
