@@ -16,6 +16,7 @@ import { getErrorMessage } from '../../errors/utils'
 import { EvaluationStatus, IEvaluationResult } from '../../Interface'
 import { getAppVersion } from '../../utils'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
+import logger from '../../utils/logger'
 import { stripProtectedFields } from '../../utils/stripProtectedFields'
 import evaluatorsService from '../evaluator'
 import { calculateCost, formatCost } from './CostCalculator'
@@ -340,8 +341,7 @@ const createEvaluation = async (body: ICommonObject, baseURL: string, orgId: str
                 }
             })
             .catch((error) => {
-                // Handle errors from runEvaluations
-                console.error('Error running evaluations:', getErrorMessage(error))
+                logger.error(`[server]: Error running evaluations for ${newEvaluation.id}: ${getErrorMessage(error)}`)
                 appServer.AppDataSource.getRepository(Evaluation)
                     .findOneBy({ id: newEvaluation.id })
                     .then((evaluation) => {
@@ -354,7 +354,9 @@ const createEvaluation = async (body: ICommonObject, baseURL: string, orgId: str
                         }
                     })
                     .catch((dbError) => {
-                        console.error('Error updating evaluation status:', getErrorMessage(dbError))
+                        logger.error(
+                            `[server]: Error updating evaluation ${newEvaluation.id} status after failure: ${getErrorMessage(dbError)}`
+                        )
                     })
             })
 

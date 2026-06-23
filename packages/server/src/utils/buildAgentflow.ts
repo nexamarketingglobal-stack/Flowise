@@ -1030,7 +1030,7 @@ function combineNodeInputs(receivedInputs: Map<string, any>): any {
             }
         } catch (error) {
             // Log error but continue processing other inputs
-            console.error(`Error combining input from node ${sourceNodeId}:`, error)
+            logger.error(`[server]: Error combining input from node ${sourceNodeId}: ${getErrorMessage(error)}`)
             result.error = error as Error
         }
     }
@@ -1364,7 +1364,9 @@ const executeNode = async ({
                                         executionData: JSON.stringify(agentFlowExecutedData)
                                     })
                                 } catch (error) {
-                                    console.error(`  ❌ Error updating parent execution: ${getErrorMessage(error)}`)
+                                    logger.error(
+                                        `[server]: Error updating parent execution ${parentExecutionId}: ${getErrorMessage(error)}`
+                                    )
                                 }
                             }
                         }
@@ -1389,7 +1391,7 @@ const executeNode = async ({
                             results.state = updatedState
                         }
                     } catch (error) {
-                        console.error(`  ❌ Error in iteration ${i + 1}: ${getErrorMessage(error)}`)
+                        logger.error(`[server]: Error in iteration ${i + 1}: ${getErrorMessage(error)}`)
                         iterationResults.push(`Error in iteration ${i + 1}: ${getErrorMessage(error)}`)
                     }
                 }
@@ -1886,7 +1888,7 @@ export const executeAgentFlow = async ({
             logger.debug(`   📝 Using parent execution ID: ${parentExecutionId} for recursive call (iteration: ${!!iterationContext})`)
             newExecution = parentExecution
         } else {
-            console.warn(`   ⚠️ Parent execution ID ${parentExecutionId} not found, will create new execution`)
+            logger.warn(`[server]: Parent execution ID ${parentExecutionId} not found, will create new execution`)
             newExecution = await addExecution(appDataSource, chatflowid, agentFlowExecutedData, sessionId, workspaceId)
             parentExecutionId = newExecution.id
         }
@@ -2014,7 +2016,9 @@ export const executeAgentFlow = async ({
             }
         }
     } catch (error) {
-        logger.error(`[server]: Error initializing analytic handlers: ${getErrorMessage(error)}`)
+        logger.error(
+            `[server]: Error initializing analytic handlers: ${getErrorMessage(error)}. Analytics will be skipped for this execution.`
+        )
     }
 
     while (nodeExecutionQueue.length > 0 && status === 'INPROGRESS') {
@@ -2333,7 +2337,7 @@ export const executeAgentFlow = async ({
                     await appDataSource.getRepository(ChatMessage).save(cm)
                     break
                 } catch (e) {
-                    // error converting action to JSON
+                    logger.debug(`[server]: Failed to clear action for chat message ${result.id}: ${(e as Error).message}`)
                 }
             }
         }

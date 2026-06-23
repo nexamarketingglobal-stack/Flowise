@@ -103,7 +103,7 @@ export const createFileAttachment = async (req: Request) => {
                 }
             }
         } catch (e) {
-            // Use default config if parsing fails
+            logger.warn(`[server]: Failed to parse chatbot config for file upload settings: ${(e as Error).message}`)
         }
     }
 

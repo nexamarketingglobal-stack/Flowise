@@ -3,6 +3,7 @@ import { IReactFlowObject } from '../Interface'
 import { addBase64FilesToStorage } from 'flowise-components'
 import { checkStorage, updateStorageUsage } from './quotaUsage'
 import { UsageCacheManager } from '../UsageCacheManager'
+import logger from './logger'
 
 export const containsBase64File = (chatflow: ChatFlow) => {
     const parsedFlowData: IReactFlowObject = JSON.parse(chatflow.flowData)
@@ -35,6 +36,7 @@ export const containsBase64File = (chatflow: ChatFlow) => {
                             }
                         }
                     } catch (e) {
+                        logger.debug(`[server]: Failed to parse file input as JSON array in containsBase64File: ${(e as Error).message}`)
                         continue
                     }
                 }
@@ -92,6 +94,9 @@ export const updateFlowDataWithFilePaths = async (
                                 }
                             }
                         } catch (e) {
+                            logger.warn(
+                                `[server]: Failed to process base64 files for node ${node.data.id}, input ${key}: ${(e as Error).message}`
+                            )
                             continue
                         }
                     } else if (re.test(input)) {

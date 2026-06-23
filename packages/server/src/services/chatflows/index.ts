@@ -99,6 +99,7 @@ const checkIfChatflowIsValidForStreaming = async (chatflowId: string): Promise<a
         const dbResponse = { isStreaming: isStreaming }
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: chatflowsService.checkIfChatflowIsValidForStreaming - ${getErrorMessage(error)}`
@@ -159,10 +160,11 @@ const deleteChatflow = async (
             const { totalSize } = await removeFolderFromStorage(orgId, chatflowId)
             await updateStorageUsage(orgId, workspaceId, totalSize, appServer.usageCacheManager)
         } catch (e) {
-            logger.error(`[server]: Error deleting file storage for chatflow ${chatflowId}`)
+            logger.error(`[server]: Error deleting file storage for chatflow ${chatflowId}: ${getErrorMessage(e)}`)
         }
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: chatflowsService.deleteChatflow - ${getErrorMessage(error)}`
@@ -270,6 +272,7 @@ const getChatflowByApiKey = async (apiKeyId: string, workspaceId: string, keyonl
         }
         return dbResponse
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: chatflowsService.getChatflowByApiKey - ${getErrorMessage(error)}`
@@ -595,6 +598,7 @@ const getSinglePublicChatbotConfig = async (chatflowId: string): Promise<any> =>
         }
         return 'OK'
     } catch (error) {
+        if (error instanceof InternalFlowiseError) throw error
         throw new InternalFlowiseError(
             StatusCodes.INTERNAL_SERVER_ERROR,
             `Error: chatflowsService.getSinglePublicChatbotConfig - ${getErrorMessage(error)}`

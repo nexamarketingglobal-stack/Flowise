@@ -148,7 +148,9 @@ const deleteLoaderFromDocumentStore = async (
                             const { totalSize } = await removeSpecificFileFromStorage(orgId, DOCUMENT_STORE_BASE_FOLDER, storeId, file.name)
                             await updateStorageUsage(orgId, workspaceId, totalSize, usageCacheManager)
                         } catch (error) {
-                            console.error(error)
+                            logger.error(
+                                `[server]: Error removing file ${file.name} from document store ${storeId}: ${getErrorMessage(error)}`
+                            )
                         }
                     }
                 }
@@ -981,7 +983,9 @@ const _saveChunksToStorage = async (
                                 )
                                 await updateStorageUsage(orgId, workspaceId, totalSize, usageCacheManager)
                             } catch (error) {
-                                console.error(error)
+                                logger.error(
+                                    `[server]: Error removing file ${file.name} from document store ${entity.id}: ${getErrorMessage(error)}`
+                                )
                             }
                         })
                     }

@@ -957,7 +957,7 @@ export const getVariableValue = async (
                                 try {
                                     variableObj = JSON.parse(unEscapedVariableValue)
                                 } catch (e) {
-                                    // ignore
+                                    logger.debug(`[server]: Failed to parse variable value as JSON: ${(e as Error).message}`)
                                 }
                             }
                             break
@@ -1213,7 +1213,11 @@ export const replaceInputsWithConfig = (
                                         paramValue = Object.assign({}, JSON.parse(paramValue), overrideConfigValue)
                                         break
                                     } catch (e) {
-                                        // ignore
+                                        logger.debug(
+                                            `[server]: Failed to merge override config as JSON, using override value directly: ${
+                                                (e as Error).message
+                                            }`
+                                        )
                                     }
                                 }
                                 paramValue = overrideConfigValue
@@ -1272,7 +1276,7 @@ export const isStartNodeDependOnInput = (startingNodes: IReactFlowNode[], nodes:
                 try {
                     promptValues = typeof promptValuesRaw === 'object' ? promptValuesRaw : JSON.parse(promptValuesRaw)
                 } catch (exception) {
-                    console.error(exception)
+                    logger.warn(`[server]: Failed to parse promptValues for node ${node.data.id}: ${(exception as Error).message}`)
                 }
             }
             if (getAllValuesFromJson(promptValues).includes(`{{${QUESTION_VAR_PREFIX}}}`)) return true
@@ -1409,7 +1413,11 @@ export const findAvailableConfigs = (reactFlowNodes: IReactFlowNode[], component
                     try {
                         parsedConfig = typeof configData === 'string' ? JSON.parse(configData) : configData
                     } catch (e) {
-                        // If parsing fails, treat as empty object
+                        logger.debug(
+                            `[server]: Failed to parse config data for ${inputParam.name}, treating as empty object: ${
+                                (e as Error).message
+                            }`
+                        )
                         parsedConfig = {}
                     }
 
@@ -1631,7 +1639,7 @@ export const decryptCredentialData = async (
                 decryptedDataStr = decryptedData.toString(enc.Utf8)
             }
         } catch (error) {
-            console.error(error)
+            logger.error(`[server]: Failed to decrypt credential data: ${(error as Error).message}`)
             throw new Error('Failed to decrypt credential data.')
         }
     } else {
@@ -1649,7 +1657,7 @@ export const decryptCredentialData = async (
         }
         return JSON.parse(decryptedDataStr)
     } catch (e) {
-        console.error(e)
+        logger.error(`[server]: Failed to parse decrypted credential data: ${(e as Error).message}`)
         return {}
     }
 }
@@ -1973,6 +1981,7 @@ export const getAppVersion = async () => {
         const parsedContent = JSON.parse(content)
         return parsedContent.version
     } catch (error) {
+        logger.debug(`[server]: Failed to read app version from package.json: ${(error as Error).message}`)
         return ''
     }
 }
@@ -2002,6 +2011,7 @@ export const getAPIOverrideConfig = (chatflow: IChatFlow) => {
 
         return { nodeOverrides, variableOverrides, apiOverrideStatus }
     } catch (error) {
+        logger.warn(`[server]: Failed to parse API override config for chatflow ${chatflow.id}: ${(error as Error).message}`)
         return { nodeOverrides: {}, variableOverrides: [], apiOverrideStatus: false }
     }
 }
