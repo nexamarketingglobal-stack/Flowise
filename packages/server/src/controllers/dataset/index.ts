@@ -4,17 +4,12 @@ import datasetService from '../../services/dataset'
 import { StatusCodes } from 'http-status-codes'
 import { getPageAndLimitParams } from '../../utils/pagination'
 import { stripProtectedFields } from '../../utils/stripProtectedFields'
+import { requireRequestBody, requireParamId, requireWorkspaceId } from '../../utils/requestValidation'
 
 const getAllDatasets = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { page, limit } = getPageAndLimitParams(req)
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.getAllDatasets - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'datasetController.getAllDatasets')
         const apiResponse = await datasetService.getAllDatasets(workspaceId, page, limit)
         return res.json(apiResponse)
     } catch (error) {
@@ -24,18 +19,10 @@ const getAllDatasets = async (req: Request, res: Response, next: NextFunction) =
 
 const getDataset = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.getDataset - id not provided!`)
-        }
+        const id = requireParamId(req, 'datasetController.getDataset')
         const { page, limit } = getPageAndLimitParams(req)
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.getDataset - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await datasetService.getDataset(req.params.id, workspaceId, page, limit)
+        const workspaceId = requireWorkspaceId(req, 'datasetController.getDataset')
+        const apiResponse = await datasetService.getDataset(id, workspaceId, page, limit)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -44,16 +31,8 @@ const getDataset = async (req: Request, res: Response, next: NextFunction) => {
 
 const createDataset = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.createDataset - body not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.createDataset - workspace ${workspaceId} not found!`
-            )
-        }
+        requireRequestBody(req, 'datasetController.createDataset')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.createDataset')
         const body = { ...stripProtectedFields(req.body), workspaceId }
         const apiResponse = await datasetService.createDataset(body, workspaceId)
         return res.json(apiResponse)
@@ -64,20 +43,10 @@ const createDataset = async (req: Request, res: Response, next: NextFunction) =>
 
 const updateDataset = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.updateDataset - body not provided!`)
-        }
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.updateDataset - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.updateDataset - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await datasetService.updateDataset(req.params.id, stripProtectedFields(req.body), workspaceId)
+        requireRequestBody(req, 'datasetController.updateDataset')
+        const id = requireParamId(req, 'datasetController.updateDataset')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.updateDataset')
+        const apiResponse = await datasetService.updateDataset(id, stripProtectedFields(req.body), workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -86,17 +55,9 @@ const updateDataset = async (req: Request, res: Response, next: NextFunction) =>
 
 const deleteDataset = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.deleteDataset - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.deleteDataset - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await datasetService.deleteDataset(req.params.id, workspaceId)
+        const id = requireParamId(req, 'datasetController.deleteDataset')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.deleteDataset')
+        const apiResponse = await datasetService.deleteDataset(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -105,19 +66,14 @@ const deleteDataset = async (req: Request, res: Response, next: NextFunction) =>
 
 const addDatasetRow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.addDatasetRow - body not provided!`)
-        }
+        requireRequestBody(req, 'datasetController.addDatasetRow')
         if (!req.body.datasetId) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.addDatasetRow - datasetId not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
             throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.addDatasetRow - workspace ${workspaceId} not found!`
+                StatusCodes.PRECONDITION_FAILED,
+                `Error: datasetController.addDatasetRow - datasetId not provided!`
             )
         }
+        const workspaceId = requireWorkspaceId(req, 'datasetController.addDatasetRow')
         const body = { ...stripProtectedFields(req.body), workspaceId }
         const apiResponse = await datasetService.addDatasetRow(body)
         return res.json(apiResponse)
@@ -128,21 +84,11 @@ const addDatasetRow = async (req: Request, res: Response, next: NextFunction) =>
 
 const updateDatasetRow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.updateDatasetRow - body not provided!`)
-        }
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.updateDatasetRow - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.updateDatasetRow - workspace ${workspaceId} not found!`
-            )
-        }
+        requireRequestBody(req, 'datasetController.updateDatasetRow')
+        const id = requireParamId(req, 'datasetController.updateDatasetRow')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.updateDatasetRow')
         const body = { ...stripProtectedFields(req.body), workspaceId }
-        const apiResponse = await datasetService.updateDatasetRow(req.params.id, body)
+        const apiResponse = await datasetService.updateDatasetRow(id, body)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -151,17 +97,9 @@ const updateDatasetRow = async (req: Request, res: Response, next: NextFunction)
 
 const deleteDatasetRow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.deleteDatasetRow - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.deleteDatasetRow - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await datasetService.deleteDatasetRow(req.params.id, workspaceId)
+        const id = requireParamId(req, 'datasetController.deleteDatasetRow')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.deleteDatasetRow')
+        const apiResponse = await datasetService.deleteDatasetRow(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -171,13 +109,7 @@ const deleteDatasetRow = async (req: Request, res: Response, next: NextFunction)
 const patchDeleteRows = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const ids = req.body.ids ?? []
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.patchDeleteRows - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'datasetController.patchDeleteRows')
         const apiResponse = await datasetService.patchDeleteRows(ids, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -187,16 +119,8 @@ const patchDeleteRows = async (req: Request, res: Response, next: NextFunction) 
 
 const reorderDatasetRow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: datasetService.reorderDatasetRow - body not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: datasetController.reorderDatasetRow - workspace ${workspaceId} not found!`
-            )
-        }
+        requireRequestBody(req, 'datasetController.reorderDatasetRow')
+        const workspaceId = requireWorkspaceId(req, 'datasetController.reorderDatasetRow')
         const apiResponse = await datasetService.reorderDatasetRow(req.body.datasetId, req.body.rows, workspaceId)
         return res.json(apiResponse)
     } catch (error) {

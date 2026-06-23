@@ -14,18 +14,14 @@ import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { getPageAndLimitParams } from '../../utils/pagination'
 import { checkUsageLimit } from '../../utils/quotaUsage'
 import { RateLimiterManager } from '../../utils/rateLimit'
+import { requireRequestBody, requireParamId, requireParam, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 import { sanitizeFlowDataForPublicEndpoint } from '../../utils/sanitizeFlowData'
 import { stripProtectedFields } from '../../utils/stripProtectedFields'
 
 const checkIfChatflowIsValidForStreaming = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.checkIfChatflowIsValidForStreaming - id not provided!`
-            )
-        }
-        const apiResponse = await chatflowsService.checkIfChatflowIsValidForStreaming(req.params.id)
+        const id = requireParamId(req, 'chatflowsController.checkIfChatflowIsValidForStreaming')
+        const apiResponse = await chatflowsService.checkIfChatflowIsValidForStreaming(id)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -34,13 +30,8 @@ const checkIfChatflowIsValidForStreaming = async (req: Request, res: Response, n
 
 const checkIfChatflowIsValidForUploads = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.checkIfChatflowIsValidForUploads - id not provided!`
-            )
-        }
-        const apiResponse = await chatflowsService.checkIfChatflowIsValidForUploads(req.params.id)
+        const id = requireParamId(req, 'chatflowsController.checkIfChatflowIsValidForUploads')
+        const apiResponse = await chatflowsService.checkIfChatflowIsValidForUploads(id)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -49,23 +40,9 @@ const checkIfChatflowIsValidForUploads = async (req: Request, res: Response, nex
 
 const deleteChatflow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: chatflowsController.deleteChatflow - id not provided!`)
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.deleteChatflow - organization ${orgId} not found!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.deleteChatflow - workspace ${workspaceId} not found!`
-            )
-        }
+        const chatflowId = requireParamId(req, 'chatflowsController.deleteChatflow')
+        const orgId = requireOrgId(req, 'chatflowsController.deleteChatflow')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.deleteChatflow')
         const userPermittedTypes: EnumChatflowType[] = []
         const permissions = req.user!.permissions
         if (req.user?.isOrganizationAdmin) {
@@ -81,7 +58,7 @@ const deleteChatflow = async (req: Request, res: Response, next: NextFunction) =
             if (userPermittedTypes.length === 0)
                 throw new InternalFlowiseError(StatusCodes.FORBIDDEN, `You do not have permission to delete any chatflow types`)
         }
-        const apiResponse = await chatflowsService.deleteChatflow(req.params.id, orgId, workspaceId, userPermittedTypes)
+        const apiResponse = await chatflowsService.deleteChatflow(chatflowId, orgId, workspaceId, userPermittedTypes)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -107,12 +84,7 @@ const getAllChatflows = async (req: Request, res: Response, next: NextFunction) 
 // Get specific chatflow via api key
 const getChatflowByApiKey = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.apikey) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.getChatflowByApiKey - apikey not provided!`
-            )
-        }
+        requireParam(req, 'apikey', 'chatflowsController.getChatflowByApiKey')
         const apikey = await apiKeyService.getApiKey(req.params.apikey)
         if (!apikey) {
             return res.status(401).send('Unauthorized')
@@ -126,17 +98,9 @@ const getChatflowByApiKey = async (req: Request, res: Response, next: NextFuncti
 
 const getChatflowById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: chatflowsController.getChatflowById - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.getChatflowById - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await chatflowsService.getChatflowById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.getChatflowById')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.getChatflowById')
+        const apiResponse = await chatflowsService.getChatflowById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -145,23 +109,9 @@ const getChatflowById = async (req: Request, res: Response, next: NextFunction) 
 
 const saveChatflow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: chatflowsController.saveChatflow - body not provided!`)
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.saveChatflow - organization ${orgId} not found!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.saveChatflow - workspace ${workspaceId} not found!`
-            )
-        }
+        requireRequestBody(req, 'chatflowsController.saveChatflow')
+        const orgId = requireOrgId(req, 'chatflowsController.saveChatflow')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.saveChatflow')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
 
@@ -189,27 +139,13 @@ const saveChatflow = async (req: Request, res: Response, next: NextFunction) => 
 
 const updateChatflow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: chatflowsController.updateChatflow - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.saveChatflow - workspace ${workspaceId} not found!`
-            )
-        }
-        const chatflow = await chatflowsService.getChatflowById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.updateChatflow')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.updateChatflow')
+        const chatflow = await chatflowsService.getChatflowById(id, workspaceId)
         if (!chatflow) {
             return res.status(404).send('Chatflow not found')
         }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatflowsController.saveChatflow - organization ${orgId} not found!`
-            )
-        }
+        const orgId = requireOrgId(req, 'chatflowsController.updateChatflow')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
         const updateChatFlow = new ChatFlow()
@@ -229,13 +165,8 @@ const updateChatflow = async (req: Request, res: Response, next: NextFunction) =
 const getSinglePublicChatflow = async (req: Request, res: Response, next: NextFunction) => {
     let queryRunner: QueryRunner | undefined
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.getSinglePublicChatflow - id not provided!`
-            )
-        }
-        const chatflow = await chatflowsService.getChatflowById(req.params.id)
+        const id = requireParamId(req, 'chatflowsController.getSinglePublicChatflow')
+        const chatflow = await chatflowsService.getChatflowById(id)
         if (!chatflow) return res.status(StatusCodes.NOT_FOUND).json({ message: 'Chatflow not found' })
         if (chatflow.isPublic)
             return res.status(StatusCodes.OK).json({ ...chatflow, flowData: sanitizeFlowDataForPublicEndpoint(chatflow.flowData) })
@@ -258,13 +189,8 @@ const getSinglePublicChatflow = async (req: Request, res: Response, next: NextFu
 
 const getSinglePublicChatbotConfig = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.getSinglePublicChatbotConfig - id not provided!`
-            )
-        }
-        const apiResponse = await chatflowsService.getSinglePublicChatbotConfig(req.params.id)
+        const id = requireParamId(req, 'chatflowsController.getSinglePublicChatbotConfig')
+        const apiResponse = await chatflowsService.getSinglePublicChatbotConfig(id)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -273,26 +199,10 @@ const getSinglePublicChatbotConfig = async (req: Request, res: Response, next: N
 
 const checkIfChatflowHasChanged = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.checkIfChatflowHasChanged - id not provided!`
-            )
-        }
-        if (!req.params.lastUpdatedDateTime) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.checkIfChatflowHasChanged - lastUpdatedDateTime not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                'Error: chatflowsController.checkIfChatflowHasChanged - active workspace ID not found!'
-            )
-        }
-        const apiResponse = await chatflowsService.checkIfChatflowHasChanged(req.params.id, req.params.lastUpdatedDateTime, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.checkIfChatflowHasChanged')
+        requireParam(req, 'lastUpdatedDateTime', 'chatflowsController.checkIfChatflowHasChanged')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.checkIfChatflowHasChanged')
+        const apiResponse = await chatflowsService.checkIfChatflowHasChanged(id, req.params.lastUpdatedDateTime, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -301,17 +211,9 @@ const checkIfChatflowHasChanged = async (req: Request, res: Response, next: Next
 
 const setWebhookSecret = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.setWebhookSecret - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.UNAUTHORIZED, `Error: chatflowsController.setWebhookSecret - workspace not found!`)
-        }
-        const apiResponse = await chatflowsService.setWebhookSecret(req.params.id, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.setWebhookSecret')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.setWebhookSecret')
+        const apiResponse = await chatflowsService.setWebhookSecret(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -320,17 +222,9 @@ const setWebhookSecret = async (req: Request, res: Response, next: NextFunction)
 
 const clearWebhookSecret = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatflowsController.clearWebhookSecret - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.UNAUTHORIZED, `Error: chatflowsController.clearWebhookSecret - workspace not found!`)
-        }
-        await chatflowsService.clearWebhookSecret(req.params.id, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.clearWebhookSecret')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.clearWebhookSecret')
+        await chatflowsService.clearWebhookSecret(id, workspaceId)
         return res.sendStatus(StatusCodes.NO_CONTENT)
     } catch (error) {
         next(error)
@@ -339,17 +233,9 @@ const clearWebhookSecret = async (req: Request, res: Response, next: NextFunctio
 
 const getScheduleStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params?.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatflowsController.getScheduleStatus - id not provided!'
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, 'Error: chatflowsController.getScheduleStatus - workspace not found!')
-        }
-        const status = await scheduleService.getScheduleStatus(req.params.id, workspaceId)
+        const id = requireParamId(req, 'chatflowsController.getScheduleStatus')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.getScheduleStatus')
+        const status = await scheduleService.getScheduleStatus(id, workspaceId)
         return res.json({
             enabled: status.record?.enabled ?? false,
             canEnable: status.canEnable,
@@ -363,24 +249,13 @@ const getScheduleStatus = async (req: Request, res: Response, next: NextFunction
 
 const getScheduleTriggerLogs = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params?.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatflowsController.getScheduleTriggerLogs - id not provided!'
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                'Error: chatflowsController.getScheduleTriggerLogs - workspace not found!'
-            )
-        }
+        const id = requireParamId(req, 'chatflowsController.getScheduleTriggerLogs')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.getScheduleTriggerLogs')
         const page = req.query.page ? parseInt(String(req.query.page), 10) : undefined
         const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : undefined
         const statusRaw = req.query.status
         const status = Array.isArray(statusRaw) ? (statusRaw as any) : statusRaw ? (String(statusRaw) as any) : undefined
-        const result = await scheduleService.getTriggerLogs(req.params.id, workspaceId, { page, limit, status })
+        const result = await scheduleService.getTriggerLogs(id, workspaceId, { page, limit, status })
         return res.json(result)
     } catch (error) {
         next(error)
@@ -389,24 +264,13 @@ const getScheduleTriggerLogs = async (req: Request, res: Response, next: NextFun
 
 const deleteScheduleTriggerLogs = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params?.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatflowsController.deleteScheduleTriggerLogs - id not provided!'
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                'Error: chatflowsController.deleteScheduleTriggerLogs - workspace not found!'
-            )
-        }
+        const id = requireParamId(req, 'chatflowsController.deleteScheduleTriggerLogs')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.deleteScheduleTriggerLogs')
         const logIds: unknown = req.body?.logIds
         if (!Array.isArray(logIds) || logIds.some((x) => typeof x !== 'string')) {
             throw new InternalFlowiseError(StatusCodes.BAD_REQUEST, 'logIds must be a string[]')
         }
-        const result = await scheduleService.deleteTriggerLogs(req.params.id, workspaceId, logIds as string[])
+        const result = await scheduleService.deleteTriggerLogs(id, workspaceId, logIds as string[])
         return res.json(result)
     } catch (error) {
         next(error)
@@ -415,21 +279,13 @@ const deleteScheduleTriggerLogs = async (req: Request, res: Response, next: Next
 
 const toggleScheduleEnabled = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.params?.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatflowsController.toggleScheduleEnabled - id not provided!'
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, 'Error: chatflowsController.toggleScheduleEnabled - workspace not found!')
-        }
+        const id = requireParamId(req, 'chatflowsController.toggleScheduleEnabled')
+        const workspaceId = requireWorkspaceId(req, 'chatflowsController.toggleScheduleEnabled')
         const { enabled } = req.body
         if (typeof enabled !== 'boolean') {
             throw new InternalFlowiseError(StatusCodes.BAD_REQUEST, '"enabled" must be a boolean')
         }
-        const record = await scheduleService.toggleScheduleEnabled(req.params.id, workspaceId, enabled)
+        const record = await scheduleService.toggleScheduleEnabled(id, workspaceId, enabled)
         await ScheduleBeat.getInstance().onScheduleChanged(record.id, enabled ? 'upsert' : 'delete')
         return res.json(record)
     } catch (error) {

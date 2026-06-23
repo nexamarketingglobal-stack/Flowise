@@ -1,22 +1,13 @@
 import { NextFunction, Request, Response } from 'express'
-import { StatusCodes } from 'http-status-codes'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import toolsService from '../../services/tools'
 import { getPageAndLimitParams } from '../../utils/pagination'
+import { requireRequestBody, requireParamId, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 
 const createTool = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: toolsController.createTool - body not provided!`)
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, `Error: toolsController.createTool - organization ${orgId} not found!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, `Error: toolsController.createTool - workspace ${workspaceId} not found!`)
-        }
+        requireRequestBody(req, 'toolsController.createTool')
+        const orgId = requireOrgId(req, 'toolsController.createTool')
+        const workspaceId = requireWorkspaceId(req, 'toolsController.createTool')
         const body = req.body
         // Explicit allowlist — id/workspaceId/timestamps must not be overrideable by client
         const toolBody: Record<string, unknown> = {}
@@ -37,14 +28,9 @@ const createTool = async (req: Request, res: Response, next: NextFunction) => {
 
 const deleteTool = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: toolsController.deleteTool - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, `Error: toolsController.deleteTool - workspace ${workspaceId} not found!`)
-        }
-        const apiResponse = await toolsService.deleteTool(req.params.id, workspaceId)
+        const id = requireParamId(req, 'toolsController.deleteTool')
+        const workspaceId = requireWorkspaceId(req, 'toolsController.deleteTool')
+        const apiResponse = await toolsService.deleteTool(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -63,17 +49,9 @@ const getAllTools = async (req: Request, res: Response, next: NextFunction) => {
 
 const getToolById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: toolsController.getToolById - id not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: toolsController.getToolById - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await toolsService.getToolById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'toolsController.getToolById')
+        const workspaceId = requireWorkspaceId(req, 'toolsController.getToolById')
+        const apiResponse = await toolsService.getToolById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -82,16 +60,9 @@ const getToolById = async (req: Request, res: Response, next: NextFunction) => {
 
 const updateTool = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: toolsController.updateTool - id not provided!`)
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: toolsController.deleteTool - body not provided!`)
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(StatusCodes.NOT_FOUND, `Error: toolsController.updateTool - workspace ${workspaceId} not found!`)
-        }
+        const id = requireParamId(req, 'toolsController.updateTool')
+        requireRequestBody(req, 'toolsController.updateTool')
+        const workspaceId = requireWorkspaceId(req, 'toolsController.updateTool')
         const body = req.body
         // Explicit allowlist — id/workspaceId/timestamps must not be overrideable by client
         const toolBody: Record<string, unknown> = {}
@@ -101,7 +72,7 @@ const updateTool = async (req: Request, res: Response, next: NextFunction) => {
         if (body.iconSrc !== undefined) toolBody.iconSrc = body.iconSrc
         if (body.schema !== undefined) toolBody.schema = body.schema
         if (body.func !== undefined) toolBody.func = body.func
-        const apiResponse = await toolsService.updateTool(req.params.id, toolBody, workspaceId)
+        const apiResponse = await toolsService.updateTool(id, toolBody, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)

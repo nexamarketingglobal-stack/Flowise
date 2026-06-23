@@ -7,32 +7,14 @@ import { DocumentStoreDTO } from '../../Interface'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { FLOWISE_COUNTER_STATUS, FLOWISE_METRIC_COUNTERS } from '../../Interface.Metrics'
 import { getPageAndLimitParams } from '../../utils/pagination'
+import { requireRequestBody, requireParamId, requireParam, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 
 const createDocumentStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - body not provided!`
-            )
-        }
-
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-
+        requireRequestBody(req, 'documentStoreController.createDocumentStore')
+        const orgId = requireOrgId(req, 'documentStoreController.createDocumentStore')
         const body = req.body
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.createDocumentStore')
         const docStore = DocumentStoreDTO.toEntity(body)
         docStore.workspaceId = workspaceId
         const apiResponse = await documentStoreService.createDocumentStore(docStore, orgId)
@@ -45,14 +27,7 @@ const createDocumentStore = async (req: Request, res: Response, next: NextFuncti
 const getAllDocumentStores = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { page, limit } = getPageAndLimitParams(req)
-
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getAllDocumentStores - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.getAllDocumentStores')
         const apiResponse: any = await documentStoreService.getAllDocumentStores(workspaceId, page, limit)
         if (apiResponse?.total >= 0) {
             return res.json({
@@ -69,30 +44,10 @@ const getAllDocumentStores = async (req: Request, res: Response, next: NextFunct
 
 const deleteLoaderFromDocumentStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const storeId = req.params.id
-        const loaderId = req.params.loaderId
-
-        if (!storeId || !loaderId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteLoaderFromDocumentStore - missing storeId or loaderId.`
-            )
-        }
-
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        const storeId = requireParamId(req, 'documentStoreController.deleteLoaderFromDocumentStore')
+        const loaderId = requireParam(req, 'loaderId', 'documentStoreController.deleteLoaderFromDocumentStore')
+        const orgId = requireOrgId(req, 'documentStoreController.deleteLoaderFromDocumentStore')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.deleteLoaderFromDocumentStore')
 
         const apiResponse = await documentStoreService.deleteLoaderFromDocumentStore(
             storeId,
@@ -109,20 +64,9 @@ const deleteLoaderFromDocumentStore = async (req: Request, res: Response, next: 
 
 const getDocumentStoreById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocumentStoreById - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocumentStoreById - workspaceId not provided!`
-            )
-        }
-        const apiResponse = await documentStoreService.getDocumentStoreById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'documentStoreController.getDocumentStoreById')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.getDocumentStoreById')
+        const apiResponse = await documentStoreService.getDocumentStoreById(id, workspaceId)
         if (apiResponse && apiResponse.whereUsed) {
             apiResponse.whereUsed = JSON.stringify(await documentStoreService.getUsedChatflowNames(apiResponse, workspaceId))
         }
@@ -134,34 +78,12 @@ const getDocumentStoreById = async (req: Request, res: Response, next: NextFunct
 
 const getDocumentStoreFileChunks = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.storeId === 'undefined' || req.params.storeId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocumentStoreFileChunks - storeId not provided!`
-            )
-        }
-        if (typeof req.params.fileId === 'undefined' || req.params.fileId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocumentStoreFileChunks - fileId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocumentStoreFileChunks - workspaceId not provided!`
-            )
-        }
+        const storeId = requireParam(req, 'storeId', 'documentStoreController.getDocumentStoreFileChunks')
+        const fileId = requireParam(req, 'fileId', 'documentStoreController.getDocumentStoreFileChunks')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.getDocumentStoreFileChunks')
         const appDataSource = getRunningExpressApp().AppDataSource
         const page = req.params.pageNo ? parseInt(req.params.pageNo) : 1
-        const apiResponse = await documentStoreService.getDocumentStoreFileChunks(
-            appDataSource,
-            req.params.storeId,
-            req.params.fileId,
-            workspaceId,
-            page
-        )
+        const apiResponse = await documentStoreService.getDocumentStoreFileChunks(appDataSource, storeId, fileId, workspaceId, page)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -170,37 +92,11 @@ const getDocumentStoreFileChunks = async (req: Request, res: Response, next: Nex
 
 const deleteDocumentStoreFileChunk = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.storeId === 'undefined' || req.params.storeId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteDocumentStoreFileChunk - storeId not provided!`
-            )
-        }
-        if (typeof req.params.loaderId === 'undefined' || req.params.loaderId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteDocumentStoreFileChunk - loaderId not provided!`
-            )
-        }
-        if (typeof req.params.chunkId === 'undefined' || req.params.chunkId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteDocumentStoreFileChunk - chunkId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteDocumentStoreFileChunk - workspaceId not provided!`
-            )
-        }
-        const apiResponse = await documentStoreService.deleteDocumentStoreFileChunk(
-            req.params.storeId,
-            req.params.loaderId,
-            req.params.chunkId,
-            workspaceId
-        )
+        const storeId = requireParam(req, 'storeId', 'documentStoreController.deleteDocumentStoreFileChunk')
+        const loaderId = requireParam(req, 'loaderId', 'documentStoreController.deleteDocumentStoreFileChunk')
+        const chunkId = requireParam(req, 'chunkId', 'documentStoreController.deleteDocumentStoreFileChunk')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.deleteDocumentStoreFileChunk')
+        const apiResponse = await documentStoreService.deleteDocumentStoreFileChunk(storeId, loaderId, chunkId, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -209,42 +105,16 @@ const deleteDocumentStoreFileChunk = async (req: Request, res: Response, next: N
 
 const editDocumentStoreFileChunk = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.storeId === 'undefined' || req.params.storeId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.editDocumentStoreFileChunk - storeId not provided!`
-            )
-        }
-        if (typeof req.params.loaderId === 'undefined' || req.params.loaderId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.editDocumentStoreFileChunk - loaderId not provided!`
-            )
-        }
-        if (typeof req.params.chunkId === 'undefined' || req.params.chunkId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.editDocumentStoreFileChunk - chunkId not provided!`
-            )
-        }
+        const storeId = requireParam(req, 'storeId', 'documentStoreController.editDocumentStoreFileChunk')
+        const loaderId = requireParam(req, 'loaderId', 'documentStoreController.editDocumentStoreFileChunk')
+        const chunkId = requireParam(req, 'chunkId', 'documentStoreController.editDocumentStoreFileChunk')
+        requireRequestBody(req, 'documentStoreController.editDocumentStoreFileChunk')
         const body = req.body
-        if (typeof body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.editDocumentStoreFileChunk - body not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.editDocumentStoreFileChunk - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.editDocumentStoreFileChunk')
         const apiResponse = await documentStoreService.editDocumentStoreFileChunk(
-            req.params.storeId,
-            req.params.loaderId,
-            req.params.chunkId,
+            storeId,
+            loaderId,
+            chunkId,
             body.pageContent,
             body.metadata,
             workspaceId
@@ -258,20 +128,9 @@ const editDocumentStoreFileChunk = async (req: Request, res: Response, next: Nex
 const saveProcessingLoader = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const appServer = getRunningExpressApp()
-        if (typeof req.body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.saveProcessingLoader - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'documentStoreController.saveProcessingLoader')
         const body = req.body
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.saveProcessingLoader - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.saveProcessingLoader')
         const apiResponse = await documentStoreService.saveProcessingLoader(appServer.AppDataSource, body, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -281,32 +140,10 @@ const saveProcessingLoader = async (req: Request, res: Response, next: NextFunct
 
 const processLoader = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.loaderId === 'undefined' || req.params.loaderId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.processLoader - loaderId not provided!`
-            )
-        }
-        if (typeof req.body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.processLoader - body not provided!`
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        requireParam(req, 'loaderId', 'documentStoreController.processLoader')
+        requireRequestBody(req, 'documentStoreController.processLoader')
+        const orgId = requireOrgId(req, 'documentStoreController.processLoader')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.processLoader')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const docLoaderId = req.params.loaderId
         const body = req.body
@@ -328,30 +165,14 @@ const processLoader = async (req: Request, res: Response, next: NextFunction) =>
 
 const updateDocumentStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.updateDocumentStore - storeId not provided!`
-            )
-        }
-        if (typeof req.body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.updateDocumentStore - body not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.updateDocumentStore - workspaceId not provided!`
-            )
-        }
-        const store = await documentStoreService.getDocumentStoreById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'documentStoreController.updateDocumentStore')
+        requireRequestBody(req, 'documentStoreController.updateDocumentStore')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.updateDocumentStore')
+        const store = await documentStoreService.getDocumentStoreById(id, workspaceId)
         if (!store) {
             throw new InternalFlowiseError(
                 StatusCodes.NOT_FOUND,
-                `Error: documentStoreController.updateDocumentStore - DocumentStore ${req.params.id} not found in the database`
+                `Error: documentStoreController.updateDocumentStore - DocumentStore ${id} not found in the database`
             )
         }
         const body = req.body
@@ -373,32 +194,10 @@ const updateDocumentStore = async (req: Request, res: Response, next: NextFuncti
 
 const deleteDocumentStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteDocumentStore - storeId not provided!`
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
-        const apiResponse = await documentStoreService.deleteDocumentStore(
-            req.params.id,
-            orgId,
-            workspaceId,
-            getRunningExpressApp().usageCacheManager
-        )
+        const id = requireParamId(req, 'documentStoreController.deleteDocumentStore')
+        const orgId = requireOrgId(req, 'documentStoreController.deleteDocumentStore')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.deleteDocumentStore')
+        const apiResponse = await documentStoreService.deleteDocumentStore(id, orgId, workspaceId, getRunningExpressApp().usageCacheManager)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -407,26 +206,9 @@ const deleteDocumentStore = async (req: Request, res: Response, next: NextFuncti
 
 const previewFileChunks = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.previewFileChunks - body not provided!`
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        requireRequestBody(req, 'documentStoreController.previewFileChunks')
+        const orgId = requireOrgId(req, 'documentStoreController.previewFileChunks')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.previewFileChunks')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
         if (body.storeId) {
@@ -460,23 +242,9 @@ const getDocumentLoaders = async (req: Request, res: Response, next: NextFunctio
 
 const insertIntoVectorStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.insertIntoVectorStore - body not provided!')
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        requireRequestBody(req, 'documentStoreController.insertIntoVectorStore')
+        const orgId = requireOrgId(req, 'documentStoreController.insertIntoVectorStore')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.insertIntoVectorStore')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
         const isStrictSave = body.isStrictSave ?? false
@@ -502,9 +270,7 @@ const insertIntoVectorStore = async (req: Request, res: Response, next: NextFunc
 
 const queryVectorStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.queryVectorStore - body not provided!')
-        }
+        requireRequestBody(req, 'documentStoreController.queryVectorStore')
         const body = req.body
         const apiResponse = await documentStoreService.queryVectorStore(body)
         return res.json(apiResponse)
@@ -515,21 +281,10 @@ const queryVectorStore = async (req: Request, res: Response, next: NextFunction)
 
 const deleteVectorStoreFromStore = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.storeId === 'undefined' || req.params.storeId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteVectorStoreFromStore - storeId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.deleteVectorStoreFromStore - workspaceId not provided!`
-            )
-        }
+        const storeId = requireParam(req, 'storeId', 'documentStoreController.deleteVectorStoreFromStore')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.deleteVectorStoreFromStore')
         const apiResponse = await documentStoreService.deleteVectorStoreFromStore(
-            req.params.storeId,
+            storeId,
             workspaceId,
             (req.query.docId as string) || undefined
         )
@@ -541,18 +296,10 @@ const deleteVectorStoreFromStore = async (req: Request, res: Response, next: Nex
 
 const saveVectorStoreConfig = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.saveVectorStoreConfig - body not provided!')
-        }
+        requireRequestBody(req, 'documentStoreController.saveVectorStoreConfig')
         const body = req.body
         const appDataSource = getRunningExpressApp().AppDataSource
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.saveVectorStoreConfig - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.saveVectorStoreConfig')
         const apiResponse = await documentStoreService.saveVectorStoreConfig(appDataSource, body, true, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -562,17 +309,9 @@ const saveVectorStoreConfig = async (req: Request, res: Response, next: NextFunc
 
 const updateVectorStoreConfigOnly = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.updateVectorStoreConfigOnly - body not provided!')
-        }
+        requireRequestBody(req, 'documentStoreController.updateVectorStoreConfigOnly')
         const body = req.body
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.updateVectorStoreConfigOnly - workspaceId not provided!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.updateVectorStoreConfigOnly')
         const apiResponse = await documentStoreService.updateVectorStoreConfigOnly(body, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -609,34 +348,15 @@ const getRecordManagerProviders = async (req: Request, res: Response, next: Next
 
 const upsertDocStoreMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.upsertDocStoreMiddleware - storeId not provided!`
-            )
-        }
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.upsertDocStoreMiddleware - body not provided!')
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        const storeId = requireParamId(req, 'documentStoreController.upsertDocStoreMiddleware')
+        requireRequestBody(req, 'documentStoreController.upsertDocStoreMiddleware')
+        const orgId = requireOrgId(req, 'documentStoreController.upsertDocStoreMiddleware')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.upsertDocStoreMiddleware')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
         const files = (req.files as Express.Multer.File[]) || []
         const apiResponse = await documentStoreService.upsertDocStoreMiddleware(
-            req.params.id,
+            storeId,
             body,
             files,
             orgId,
@@ -658,30 +378,13 @@ const upsertDocStoreMiddleware = async (req: Request, res: Response, next: NextF
 
 const refreshDocStoreMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.refreshDocStoreMiddleware - storeId not provided!`
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - organizationId not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.createDocumentStore - workspaceId not provided!`
-            )
-        }
+        const storeId = requireParamId(req, 'documentStoreController.refreshDocStoreMiddleware')
+        const orgId = requireOrgId(req, 'documentStoreController.refreshDocStoreMiddleware')
+        const workspaceId = requireWorkspaceId(req, 'documentStoreController.refreshDocStoreMiddleware')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
         const body = req.body
         const apiResponse = await documentStoreService.refreshDocStoreMiddleware(
-            req.params.id,
+            storeId,
             body,
             orgId,
             workspaceId,
@@ -702,16 +405,9 @@ const refreshDocStoreMiddleware = async (req: Request, res: Response, next: Next
 
 const generateDocStoreToolDesc = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.generateDocStoreToolDesc - storeId not provided!`
-            )
-        }
-        if (typeof req.body === 'undefined') {
-            throw new Error('Error: documentStoreController.generateDocStoreToolDesc - body not provided!')
-        }
-        const apiResponse = await documentStoreService.generateDocStoreToolDesc(req.params.id, req.body.selectedChatModel)
+        const id = requireParamId(req, 'documentStoreController.generateDocStoreToolDesc')
+        requireRequestBody(req, 'documentStoreController.generateDocStoreToolDesc')
+        const apiResponse = await documentStoreService.generateDocStoreToolDesc(id, req.body.selectedChatModel)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -720,19 +416,9 @@ const generateDocStoreToolDesc = async (req: Request, res: Response, next: NextF
 
 const getDocStoreConfigs = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.id === 'undefined' || req.params.id === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocStoreConfigs - storeId not provided!`
-            )
-        }
-        if (typeof req.params.loaderId === 'undefined' || req.params.loaderId === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: documentStoreController.getDocStoreConfigs - doc loader Id not provided!`
-            )
-        }
-        const apiResponse = await documentStoreService.findDocStoreAvailableConfigs(req.params.id, req.params.loaderId)
+        const id = requireParamId(req, 'documentStoreController.getDocStoreConfigs')
+        const loaderId = requireParam(req, 'loaderId', 'documentStoreController.getDocStoreConfigs')
+        const apiResponse = await documentStoreService.findDocStoreAvailableConfigs(id, loaderId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)

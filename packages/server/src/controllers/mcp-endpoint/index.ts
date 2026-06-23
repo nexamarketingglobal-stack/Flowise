@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
 import mcpEndpointService from '../../services/mcp-endpoint'
-import { RateLimiterManager } from '../../utils/rateLimit'
 import logger from '../../utils/logger'
+import { getRateLimiterMiddleware } from '../../middlewares/rateLimiter'
 
 /**
  * Extract token from the Authorization: Bearer <token> header.
@@ -29,17 +29,6 @@ const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
     }
     res.locals.token = token
     next()
-}
-
-/**
- * Rate limiter middleware for MCP endpoint — reuses per-chatflow rate limiters.
- */
-const getRateLimiterMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        return RateLimiterManager.getInstance().getRateLimiter()(req, res, next)
-    } catch (error) {
-        next(error)
-    }
 }
 
 /**

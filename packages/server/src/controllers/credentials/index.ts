@@ -1,16 +1,10 @@
 import { Request, Response, NextFunction } from 'express'
 import credentialsService from '../../services/credentials'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
-import { StatusCodes } from 'http-status-codes'
+import { requireRequestBody, requireParamId, requireWorkspaceId } from '../../utils/requestValidation'
 
 const createCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.createCredential - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'credentialsController.createCredential')
         const body = req.body
         body.workspaceId = req.user?.activeWorkspaceId
         const apiResponse = await credentialsService.createCredential(body)
@@ -22,20 +16,9 @@ const createCredential = async (req: Request, res: Response, next: NextFunction)
 
 const deleteCredentials = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.deleteCredentials - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: credentialsController.deleteCredentials - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await credentialsService.deleteCredentials(req.params.id, workspaceId)
+        const id = requireParamId(req, 'credentialsController.deleteCredentials')
+        const workspaceId = requireWorkspaceId(req, 'credentialsController.deleteCredentials')
+        const apiResponse = await credentialsService.deleteCredentials(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -44,13 +27,7 @@ const deleteCredentials = async (req: Request, res: Response, next: NextFunction
 
 const getAllCredentials = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: credentialsController.getAllCredentials - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'credentialsController.getAllCredentials')
         const apiResponse = await credentialsService.getAllCredentials(req.query.credentialName, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -60,20 +37,9 @@ const getAllCredentials = async (req: Request, res: Response, next: NextFunction
 
 const getCredentialById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.getCredentialById - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: credentialsController.getCredentialById - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await credentialsService.getCredentialById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'credentialsController.getCredentialById')
+        const workspaceId = requireWorkspaceId(req, 'credentialsController.getCredentialById')
+        const apiResponse = await credentialsService.getCredentialById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -82,20 +48,9 @@ const getCredentialById = async (req: Request, res: Response, next: NextFunction
 
 const revealCredentialById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.revealCredentialById - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: credentialsController.revealCredentialById - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await credentialsService.revealCredentialById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'credentialsController.revealCredentialById')
+        const workspaceId = requireWorkspaceId(req, 'credentialsController.revealCredentialById')
+        const apiResponse = await credentialsService.revealCredentialById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -104,26 +59,10 @@ const revealCredentialById = async (req: Request, res: Response, next: NextFunct
 
 const updateCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.updateCredential - id not provided!`
-            )
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: credentialsController.updateCredential - body not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: credentialsController.updateCredential - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await credentialsService.updateCredential(req.params.id, req.body, workspaceId)
+        const id = requireParamId(req, 'credentialsController.updateCredential')
+        requireRequestBody(req, 'credentialsController.updateCredential')
+        const workspaceId = requireWorkspaceId(req, 'credentialsController.updateCredential')
+        const apiResponse = await credentialsService.updateCredential(id, req.body, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)

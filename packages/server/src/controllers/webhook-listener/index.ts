@@ -6,6 +6,7 @@ import { getWebhookListenerRegistry } from '../../services/webhook-listener'
 import { IReactFlowObject, StartInputType } from '../../Interface'
 import chatflowsService from '../../services/chatflows'
 import logger from '../../utils/logger'
+import { initSSEConnection } from '../../utils/sseUtils'
 
 const HEARTBEAT_MS = 30_000
 
@@ -51,11 +52,7 @@ const streamListener = async (req: Request, res: Response, next: NextFunction) =
         const sseStreamer = getRunningExpressApp().sseStreamer
         const registry = getWebhookListenerRegistry()
 
-        res.setHeader('Content-Type', 'text/event-stream')
-        res.setHeader('Cache-Control', 'no-cache')
-        res.setHeader('Connection', 'keep-alive')
-        res.setHeader('X-Accel-Buffering', 'no')
-        res.flushHeaders()
+        initSSEConnection(res)
 
         sseStreamer.addClient(listenerId, res)
 

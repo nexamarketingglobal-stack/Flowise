@@ -6,6 +6,7 @@ import { MODE } from '../../Interface'
 import chatflowService from '../../services/chatflows'
 import { utilBuildChatflow } from '../../utils/buildChatflow'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
+import { initSSEConnection } from '../../utils/sseUtils'
 
 // Send input message and get prediction result (Internal)
 const createInternalPrediction = async (req: Request, res: Response, next: NextFunction) => {
@@ -37,11 +38,7 @@ const createAndStreamInternalPrediction = async (req: Request, res: Response, ne
 
     try {
         sseStreamer.addClient(chatId, res)
-        res.setHeader('Content-Type', 'text/event-stream')
-        res.setHeader('Cache-Control', 'no-cache')
-        res.setHeader('Connection', 'keep-alive')
-        res.setHeader('X-Accel-Buffering', 'no') //nginx config: https://serverfault.com/a/801629
-        res.flushHeaders()
+        initSSEConnection(res)
 
         if (isQueueMode) {
             await getRunningExpressApp().redisSubscriber.subscribe(chatId)

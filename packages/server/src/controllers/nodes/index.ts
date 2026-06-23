@@ -2,9 +2,8 @@ import { Request, Response, NextFunction } from 'express'
 import _ from 'lodash'
 import nodesService from '../../services/nodes'
 import { ClientType, VALID_CLIENT_TYPES } from 'flowise-components'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
-import { StatusCodes } from 'http-status-codes'
 import { getWorkspaceSearchOptionsFromReq } from '../../enterprise/utils/ControllerServiceUtils'
+import { requireParam, requireRequestBody } from '../../utils/requestValidation'
 
 // if req.query.client does not contain a valid client type, then return undefined so it won't filter the nodes unnecessarily
 const parseClientParam = (req: Request): ClientType | undefined => {
@@ -23,10 +22,8 @@ const getAllNodes = async (req: Request, res: Response, next: NextFunction) => {
 
 const getNodeByName = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.name) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: nodesController.getNodeByName - name not provided!`)
-        }
-        const apiResponse = await nodesService.getNodeByName(req.params.name, parseClientParam(req))
+        const name = requireParam(req, 'name', 'nodesController.getNodeByName')
+        const apiResponse = await nodesService.getNodeByName(name, parseClientParam(req))
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -35,12 +32,7 @@ const getNodeByName = async (req: Request, res: Response, next: NextFunction) =>
 
 const getNodesByCategory = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params.name === 'undefined' || req.params.name === '') {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: nodesController.getNodesByCategory - name not provided!`
-            )
-        }
+        requireParam(req, 'name', 'nodesController.getNodesByCategory')
         const name = _.unescape(req.params.name)
         const apiResponse = await nodesService.getAllNodesForCategory(name, parseClientParam(req))
         return res.json(apiResponse)
@@ -51,10 +43,8 @@ const getNodesByCategory = async (req: Request, res: Response, next: NextFunctio
 
 const getSingleNodeIcon = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.name) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: nodesController.getSingleNodeIcon - name not provided!`)
-        }
-        const apiResponse = await nodesService.getSingleNodeIcon(req.params.name)
+        const name = requireParam(req, 'name', 'nodesController.getSingleNodeIcon')
+        const apiResponse = await nodesService.getSingleNodeIcon(name)
         return res.sendFile(apiResponse)
     } catch (error) {
         next(error)
@@ -63,21 +53,11 @@ const getSingleNodeIcon = async (req: Request, res: Response, next: NextFunction
 
 const getSingleNodeAsyncOptions = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: nodesController.getSingleNodeAsyncOptions - body not provided!`
-            )
-        }
-        if (typeof req.params === 'undefined' || !req.params.name) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: nodesController.getSingleNodeAsyncOptions - name not provided!`
-            )
-        }
+        requireRequestBody(req, 'nodesController.getSingleNodeAsyncOptions')
+        const paramName = requireParam(req, 'name', 'nodesController.getSingleNodeAsyncOptions')
         const body = req.body
         body.searchOptions = getWorkspaceSearchOptionsFromReq(req)
-        const apiResponse = await nodesService.getSingleNodeAsyncOptions(req.params.name, body)
+        const apiResponse = await nodesService.getSingleNodeAsyncOptions(paramName, body)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -86,12 +66,7 @@ const getSingleNodeAsyncOptions = async (req: Request, res: Response, next: Next
 
 const executeCustomFunction = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: nodesController.executeCustomFunction - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'nodesController.executeCustomFunction')
         const orgId = req.user?.activeOrganizationId
         const workspaceId = req.user?.activeWorkspaceId
         const canViewVariables = !!(req.user?.isOrganizationAdmin || req.user?.permissions?.includes('variables:view'))

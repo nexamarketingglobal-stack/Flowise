@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { StatusCodes } from 'http-status-codes'
 import { v4 as uuidv4 } from 'uuid'
-import { RateLimiterManager } from '../../utils/rateLimit'
 import predictionsServices from '../../services/predictions'
 import chatflowsService from '../../services/chatflows'
 import webhookService from '../../services/webhook'
@@ -13,12 +12,13 @@ import { dispatchCallback } from '../../utils/callbackDispatcher'
 import { getErrorMessage } from '../../errors/utils'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import logger from '../../utils/logger'
+import { requireParamId } from '../../utils/requestValidation'
+import { initSSEConnection } from '../../utils/sseUtils'
+import { getRateLimiterMiddleware } from '../../middlewares/rateLimiter'
 
 const createWebhook = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: webhookController.createWebhook - id not provided!`)
-        }
+        requireParamId(req, 'webhookController.createWebhook')
 
         const workspaceId = req.user?.activeWorkspaceId
 
@@ -80,11 +80,7 @@ const createWebhook = async (req: Request, res: Response, next: NextFunction) =>
                 const chatId = executionChatId
                 req.body.streaming = true
 
-                res.setHeader('Content-Type', 'text/event-stream')
-                res.setHeader('Cache-Control', 'no-cache')
-                res.setHeader('Connection', 'keep-alive')
-                res.setHeader('X-Accel-Buffering', 'no')
-                res.flushHeaders()
+                initSSEConnection(res)
                 sseStreamer.addExternalClient(chatId, res)
 
                 try {
@@ -159,14 +155,6 @@ const createWebhook = async (req: Request, res: Response, next: NextFunction) =>
         } finally {
             getRunningExpressApp().sseStreamer.removeClient(executionChatId)
         }
-    } catch (error) {
-        next(error)
-    }
-}
-
-const getRateLimiterMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        return RateLimiterManager.getInstance().getRateLimiter()(req, res, next)
     } catch (error) {
         next(error)
     }

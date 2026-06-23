@@ -2,16 +2,12 @@ import { Request, Response, NextFunction } from 'express'
 import openaiRealTimeService from '../../services/openai-realtime'
 import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import { StatusCodes } from 'http-status-codes'
+import { requireParamId, requireRequestBody } from '../../utils/requestValidation'
 
 const getAgentTools = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: openaiRealTimeController.getAgentTools - id not provided!`
-            )
-        }
-        const apiResponse = await openaiRealTimeService.getAgentTools(req.params.id)
+        const id = requireParamId(req, 'openaiRealTimeController.getAgentTools')
+        const apiResponse = await openaiRealTimeService.getAgentTools(id)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -20,18 +16,8 @@ const getAgentTools = async (req: Request, res: Response, next: NextFunction) =>
 
 const executeAgentTool = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: openaiRealTimeController.executeAgentTool - id not provided!`
-            )
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: openaiRealTimeController.executeAgentTool - body not provided!`
-            )
-        }
+        const id = requireParamId(req, 'openaiRealTimeController.executeAgentTool')
+        requireRequestBody(req, 'openaiRealTimeController.executeAgentTool')
         if (!req.body.chatId) {
             throw new InternalFlowiseError(
                 StatusCodes.PRECONDITION_FAILED,
@@ -51,7 +37,7 @@ const executeAgentTool = async (req: Request, res: Response, next: NextFunction)
             )
         }
         const apiResponse = await openaiRealTimeService.executeAgentTool(
-            req.params.id,
+            id,
             req.body.chatId,
             req.body.toolName,
             req.body.inputArgs,

@@ -1,14 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import vectorsService from '../../services/vectors'
-import { RateLimiterManager } from '../../utils/rateLimit'
-
-const getRateLimiterMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        return RateLimiterManager.getInstance().getRateLimiter()(req, res, next)
-    } catch (error) {
-        next(error)
-    }
-}
+import { getRateLimiterMiddleware } from '../../middlewares/rateLimiter'
 
 const upsertVectorMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
