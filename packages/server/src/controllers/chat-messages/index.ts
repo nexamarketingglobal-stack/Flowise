@@ -6,8 +6,7 @@ import { aMonthAgo, clearSessionMemory } from '../../utils'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { Between, DeleteResult, FindOptionsWhere, In } from 'typeorm'
 import { ChatMessage } from '../../database/entities/ChatMessage'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
-import { StatusCodes } from 'http-status-codes'
+import { requireRequestBody, requireParamId, requireParam, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 import { utilGetChatMessage } from '../../utils/getChatMessage'
 import { getPageAndLimitParams } from '../../utils/pagination'
 
@@ -35,12 +34,7 @@ const getFeedbackTypeFilters = (_feedbackTypeFilters: ChatMessageRatingType[]): 
 
 const createChatMessage = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatMessagesController.createChatMessage - request body not provided!'
-            )
-        }
+        requireRequestBody(req, 'chatMessagesController.createChatMessage')
         const apiResponse = await chatMessagesService.createChatMessage(req.body)
         return res.json(parseAPIResponse(apiResponse))
     } catch (error) {
@@ -79,14 +73,9 @@ const getAllChatMessages = async (req: Request, res: Response, next: NextFunctio
         if (feedbackTypeFilters) {
             feedbackTypeFilters = getFeedbackTypeFilters(feedbackTypeFilters)
         }
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatMessageController.getAllChatMessages - id not provided!`
-            )
-        }
+        const chatflowid = requireParamId(req, 'chatMessageController.getAllChatMessages')
         const apiResponse = await chatMessagesService.getAllChatMessages(
-            req.params.id,
+            chatflowid,
             chatTypes,
             sortOrder,
             chatId,
@@ -145,28 +134,10 @@ const getAllInternalChatMessages = async (req: Request, res: Response, next: Nex
 const removeAllChatMessages = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const appServer = getRunningExpressApp()
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                'Error: chatMessagesController.removeAllChatMessages - id not provided!'
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatMessagesController.removeAllChatMessages - organization ${orgId} not found!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: chatMessagesController.removeAllChatMessages - workspace ${workspaceId} not found!`
-            )
-        }
-        const chatflowid = req.params.id
-        const chatflow = await chatflowsService.getChatflowByIdForWorkspace(req.params.id, workspaceId)
+        const chatflowid = requireParamId(req, 'chatMessagesController.removeAllChatMessages')
+        const orgId = requireOrgId(req, 'chatMessagesController.removeAllChatMessages')
+        const workspaceId = requireWorkspaceId(req, 'chatMessagesController.removeAllChatMessages')
+        const chatflow = await chatflowsService.getChatflowByIdForWorkspace(chatflowid, workspaceId)
         if (!chatflow) {
             return res.status(404).send('Chatflow not found')
         }
@@ -306,13 +277,9 @@ const removeAllChatMessages = async (req: Request, res: Response, next: NextFunc
 
 const abortChatMessage = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.chatflowid || !req.params.chatid) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: chatMessagesController.abortChatMessage - chatflowid or chatid not provided!`
-            )
-        }
-        await chatMessagesService.abortChatMessage(req.params.chatid, req.params.chatflowid)
+        const chatflowid = requireParam(req, 'chatflowid', 'chatMessagesController.abortChatMessage')
+        const chatid = requireParam(req, 'chatid', 'chatMessagesController.abortChatMessage')
+        await chatMessagesService.abortChatMessage(chatid, chatflowid)
         return res.json({ status: 200, message: 'Chat message aborted' })
     } catch (error) {
         next(error)

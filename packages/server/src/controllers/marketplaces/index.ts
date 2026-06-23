@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from 'express'
-import { StatusCodes } from 'http-status-codes'
 import { InternalFlowiseError } from '../../errors/internalFlowiseError'
+import { StatusCodes } from 'http-status-codes'
 import marketplacesService from '../../services/marketplaces'
 import { stripProtectedFields } from '../../utils/stripProtectedFields'
+import { requireParamId, requireWorkspaceId } from '../../utils/requestValidation'
 
 // Get all templates for marketplaces
 const getAllTemplates = async (req: Request, res: Response, next: NextFunction) => {
@@ -16,20 +17,9 @@ const getAllTemplates = async (req: Request, res: Response, next: NextFunction) 
 
 const deleteCustomTemplate = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: marketplacesService.deleteCustomTemplate - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: marketplacesController.deleteCustomTemplate - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await marketplacesService.deleteCustomTemplate(req.params.id, workspaceId)
+        const id = requireParamId(req, 'marketplacesController.deleteCustomTemplate')
+        const workspaceId = requireWorkspaceId(req, 'marketplacesController.deleteCustomTemplate')
+        const apiResponse = await marketplacesService.deleteCustomTemplate(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -50,16 +40,10 @@ const saveCustomTemplate = async (req: Request, res: Response, next: NextFunctio
         if ((!req.body && !(req.body.chatflowId || req.body.tool)) || !req.body.name) {
             throw new InternalFlowiseError(
                 StatusCodes.PRECONDITION_FAILED,
-                `Error: marketplacesService.saveCustomTemplate - body not provided!`
+                `Error: marketplacesController.saveCustomTemplate - body not provided!`
             )
         }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: marketplacesController.saveCustomTemplate - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'marketplacesController.saveCustomTemplate')
         const apiResponse = await marketplacesService.saveCustomTemplate({ ...stripProtectedFields(req.body), workspaceId })
         return res.json(apiResponse)
     } catch (error) {

@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express'
-import { RateLimiterManager } from '../../utils/rateLimit'
 import chatflowsService from '../../services/chatflows'
 import logger from '../../utils/logger'
 import predictionsServices from '../../services/predictions'
@@ -9,25 +8,18 @@ import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { v4 as uuidv4 } from 'uuid'
 import { getErrorMessage } from '../../errors/utils'
 import { MODE } from '../../Interface'
+import { requireRequestBody, requireParamId } from '../../utils/requestValidation'
+import { initSSEConnection } from '../../utils/sseUtils'
+import { getRateLimiterMiddleware } from '../../middlewares/rateLimiter'
 
 // Send input message and get prediction result (External)
 const createPrediction = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: predictionsController.createPrediction - id not provided!`
-            )
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: predictionsController.createPrediction - body not provided!`
-            )
-        }
+        const id = requireParamId(req, 'predictionsController.createPrediction')
+        requireRequestBody(req, 'predictionsController.createPrediction')
         const workspaceId = req.user?.activeWorkspaceId
 
-        const chatflow = await chatflowsService.getChatflowById(req.params.id, workspaceId)
+        const chatflow = await chatflowsService.getChatflowById(id, workspaceId)
         if (!chatflow) {
             throw new InternalFlowiseError(StatusCodes.NOT_FOUND, `Chatflow ${req.params.id} not found`)
         }
@@ -54,7 +46,7 @@ const createPrediction = async (req: Request, res: Response, next: NextFunction)
             }
         }
         if (isDomainAllowed) {
-            const streamable = await chatflowsService.checkIfChatflowIsValidForStreaming(req.params.id)
+            const streamable = await chatflowsService.checkIfChatflowIsValidForStreaming(id)
             const isStreamingRequested = req.body.streaming === 'true' || req.body.streaming === true
             if (streamable?.isStreaming && isStreamingRequested) {
                 const sseStreamer = getRunningExpressApp().sseStreamer
@@ -67,11 +59,7 @@ const createPrediction = async (req: Request, res: Response, next: NextFunction)
                 const isQueueMode = process.env.MODE === MODE.QUEUE
                 try {
                     sseStreamer.addExternalClient(chatId, res)
-                    res.setHeader('Content-Type', 'text/event-stream')
-                    res.setHeader('Cache-Control', 'no-cache')
-                    res.setHeader('Connection', 'keep-alive')
-                    res.setHeader('X-Accel-Buffering', 'no') //nginx config: https://serverfault.com/a/801629
-                    res.flushHeaders()
+                    initSSEConnection(res)
 
                     if (isQueueMode) {
                         await getRunningExpressApp().redisSubscriber.subscribe(chatId)
@@ -101,14 +89,6 @@ const createPrediction = async (req: Request, res: Response, next: NextFunction)
             }
             throw new InternalFlowiseError(StatusCodes.FORBIDDEN, unauthorizedOriginError)
         }
-    } catch (error) {
-        next(error)
-    }
-}
-
-const getRateLimiterMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        return RateLimiterManager.getInstance().getRateLimiter()(req, res, next)
     } catch (error) {
         next(error)
     }

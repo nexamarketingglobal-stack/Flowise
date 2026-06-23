@@ -4,6 +4,7 @@ import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import { CustomMcpServerAuthType } from '../../Interface'
 import customMcpServersService from '../../services/custom-mcp-servers'
 import { getPageAndLimitParams } from '../../utils/pagination'
+import { requireRequestBody, requireParamId, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 
 const MAX_PAGE_LIMIT = 500
 const DEFAULT_PAGE = 1
@@ -22,26 +23,9 @@ const assertValidAuthType = (authType: unknown, endpoint: string): void => {
 
 const createCustomMcpServer = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.createCustomMcpServer - body not provided!`
-            )
-        }
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.createCustomMcpServer - organization not found!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.createCustomMcpServer - workspace not found!`
-            )
-        }
+        requireRequestBody(req, 'customMcpServersController.createCustomMcpServer')
+        const orgId = requireOrgId(req, 'customMcpServersController.createCustomMcpServer')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.createCustomMcpServer')
         const body = req.body
         assertValidAuthType(body.authType, 'createCustomMcpServer')
         // Explicit allowlist — id/workspaceId/timestamps must not be overrideable by client
@@ -63,13 +47,7 @@ const createCustomMcpServer = async (req: Request, res: Response, next: NextFunc
 
 const getAllCustomMcpServers = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.getAllCustomMcpServers - workspace not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.getAllCustomMcpServers')
         const raw = getPageAndLimitParams(req)
         const page = raw.page > 0 ? raw.page : DEFAULT_PAGE
         const limit = raw.limit > 0 ? Math.min(raw.limit, MAX_PAGE_LIMIT) : DEFAULT_LIMIT
@@ -82,20 +60,9 @@ const getAllCustomMcpServers = async (req: Request, res: Response, next: NextFun
 
 const getCustomMcpServerById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.getCustomMcpServerById - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.getCustomMcpServerById - workspace not found!`
-            )
-        }
-        const apiResponse = await customMcpServersService.getCustomMcpServerById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'customMcpServersController.getCustomMcpServerById')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.getCustomMcpServerById')
+        const apiResponse = await customMcpServersService.getCustomMcpServerById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -104,25 +71,9 @@ const getCustomMcpServerById = async (req: Request, res: Response, next: NextFun
 
 const updateCustomMcpServer = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.updateCustomMcpServer - id not provided!`
-            )
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.updateCustomMcpServer - body not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.updateCustomMcpServer - workspace not found!`
-            )
-        }
+        const id = requireParamId(req, 'customMcpServersController.updateCustomMcpServer')
+        requireRequestBody(req, 'customMcpServersController.updateCustomMcpServer')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.updateCustomMcpServer')
         const body = req.body
         assertValidAuthType(body.authType, 'updateCustomMcpServer')
         // Explicit allowlist
@@ -134,7 +85,7 @@ const updateCustomMcpServer = async (req: Request, res: Response, next: NextFunc
         if (body.authType !== undefined) mcpBody.authType = body.authType
         if (body.authConfig !== undefined) mcpBody.authConfig = body.authConfig
 
-        const apiResponse = await customMcpServersService.updateCustomMcpServer(req.params.id, mcpBody, workspaceId)
+        const apiResponse = await customMcpServersService.updateCustomMcpServer(id, mcpBody, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -143,20 +94,9 @@ const updateCustomMcpServer = async (req: Request, res: Response, next: NextFunc
 
 const deleteCustomMcpServer = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.deleteCustomMcpServer - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.deleteCustomMcpServer - workspace not found!`
-            )
-        }
-        const apiResponse = await customMcpServersService.deleteCustomMcpServer(req.params.id, workspaceId)
+        const id = requireParamId(req, 'customMcpServersController.deleteCustomMcpServer')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.deleteCustomMcpServer')
+        const apiResponse = await customMcpServersService.deleteCustomMcpServer(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -165,20 +105,9 @@ const deleteCustomMcpServer = async (req: Request, res: Response, next: NextFunc
 
 const authorizeCustomMcpServer = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.authorizeCustomMcpServer - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.authorizeCustomMcpServer - workspace not found!`
-            )
-        }
-        const apiResponse = await customMcpServersService.authorizeCustomMcpServer(req.params.id, workspaceId)
+        const id = requireParamId(req, 'customMcpServersController.authorizeCustomMcpServer')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.authorizeCustomMcpServer')
+        const apiResponse = await customMcpServersService.authorizeCustomMcpServer(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -187,20 +116,9 @@ const authorizeCustomMcpServer = async (req: Request, res: Response, next: NextF
 
 const getDiscoveredTools = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: customMcpServersController.getDiscoveredTools - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: customMcpServersController.getDiscoveredTools - workspace not found!`
-            )
-        }
-        const apiResponse = await customMcpServersService.getDiscoveredTools(req.params.id, workspaceId)
+        const id = requireParamId(req, 'customMcpServersController.getDiscoveredTools')
+        const workspaceId = requireWorkspaceId(req, 'customMcpServersController.getDiscoveredTools')
+        const apiResponse = await customMcpServersService.getDiscoveredTools(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)

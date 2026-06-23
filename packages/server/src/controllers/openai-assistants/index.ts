@@ -9,6 +9,7 @@ import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { ChatFlow } from '../../database/entities/ChatFlow'
 import { Workspace } from '../../enterprise/database/entities/workspace.entity'
 import { validateFileMimeTypeAndExtensionMatch } from '../../utils/fileValidation'
+import { requireParamId } from '../../utils/requestValidation'
 
 // List available assistants
 const getAllOpenaiAssistants = async (req: Request, res: Response, next: NextFunction) => {
@@ -29,12 +30,7 @@ const getAllOpenaiAssistants = async (req: Request, res: Response, next: NextFun
 // Get assistant object
 const getSingleOpenaiAssistant = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: openaiAssistantsController.getSingleOpenaiAssistant - id not provided!`
-            )
-        }
+        requireParamId(req, 'openaiAssistantsController.getSingleOpenaiAssistant')
         if (typeof req.query === 'undefined' || !req.query.credential) {
             throw new InternalFlowiseError(
                 StatusCodes.PRECONDITION_FAILED,

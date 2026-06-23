@@ -1,34 +1,16 @@
 import { NextFunction, Request, Response } from 'express'
-import { StatusCodes } from 'http-status-codes'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import { AssistantType } from '../../Interface'
 import assistantsService from '../../services/assistants'
 import { getRunningExpressApp } from '../../utils/getRunningExpressApp'
 import { checkUsageLimit } from '../../utils/quotaUsage'
+import { requireRequestBody, requireParamId, requireWorkspaceId, requireOrgId } from '../../utils/requestValidation'
 
 const createAssistant = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.createAssistant - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'assistantsController.createAssistant')
         const body = req.body
-        const orgId = req.user?.activeOrganizationId
-        if (!orgId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.createAssistant - organization ${orgId} not found!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.createAssistant - workspace ${workspaceId} not found!`
-            )
-        }
+        const orgId = requireOrgId(req, 'assistantsController.createAssistant')
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.createAssistant')
         const subscriptionId = req.user?.activeOrganizationSubscriptionId || ''
 
         const existingAssistantCount = await assistantsService.getAssistantsCountByOrganization(body.type, orgId)
@@ -45,20 +27,9 @@ const createAssistant = async (req: Request, res: Response, next: NextFunction) 
 
 const deleteAssistant = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.deleteAssistant - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.deleteAssistant - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await assistantsService.deleteAssistant(req.params.id, req.query.isDeleteBoth, workspaceId)
+        const id = requireParamId(req, 'assistantsController.deleteAssistant')
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.deleteAssistant')
+        const apiResponse = await assistantsService.deleteAssistant(id, req.query.isDeleteBoth, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -68,13 +39,7 @@ const deleteAssistant = async (req: Request, res: Response, next: NextFunction) 
 const getAllAssistants = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const type = req.query.type as AssistantType
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.getAllAssistants - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.getAllAssistants')
         const apiResponse = await assistantsService.getAllAssistants(workspaceId, type)
         return res.json(apiResponse)
     } catch (error) {
@@ -84,20 +49,9 @@ const getAllAssistants = async (req: Request, res: Response, next: NextFunction)
 
 const getAssistantById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.getAssistantById - id not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.getAssistantById - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await assistantsService.getAssistantById(req.params.id, workspaceId)
+        const id = requireParamId(req, 'assistantsController.getAssistantById')
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.getAssistantById')
+        const apiResponse = await assistantsService.getAssistantById(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -106,26 +60,10 @@ const getAssistantById = async (req: Request, res: Response, next: NextFunction)
 
 const updateAssistant = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.updateAssistant - id not provided!`
-            )
-        }
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.updateAssistant - body not provided!`
-            )
-        }
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.updateAssistant - workspace ${workspaceId} not found!`
-            )
-        }
-        const apiResponse = await assistantsService.updateAssistant(req.params.id, req.body, workspaceId)
+        const id = requireParamId(req, 'assistantsController.updateAssistant')
+        requireRequestBody(req, 'assistantsController.updateAssistant')
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.updateAssistant')
+        const apiResponse = await assistantsService.updateAssistant(id, req.body, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -143,13 +81,7 @@ const getChatModels = async (req: Request, res: Response, next: NextFunction) =>
 
 const getDocumentStores = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const workspaceId = req.user?.activeWorkspaceId
-        if (!workspaceId) {
-            throw new InternalFlowiseError(
-                StatusCodes.NOT_FOUND,
-                `Error: assistantsController.getDocumentStores - workspace ${workspaceId} not found!`
-            )
-        }
+        const workspaceId = requireWorkspaceId(req, 'assistantsController.getDocumentStores')
         const apiResponse = await assistantsService.getDocumentStores(workspaceId)
         return res.json(apiResponse)
     } catch (error) {
@@ -168,12 +100,7 @@ const getTools = async (req: Request, res: Response, next: NextFunction) => {
 
 const generateAssistantInstruction = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: assistantsController.generateAssistantInstruction - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'assistantsController.generateAssistantInstruction')
         const apiResponse = await assistantsService.generateAssistantInstruction(req.body.task, req.body.selectedChatModel)
         return res.json(apiResponse)
     } catch (error) {

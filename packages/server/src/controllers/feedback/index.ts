@@ -1,18 +1,11 @@
 import { Request, Response, NextFunction } from 'express'
 import feedbackService from '../../services/feedback'
 import { validateFeedbackForCreation, validateFeedbackForUpdate } from '../../services/feedback/validation'
-import { InternalFlowiseError } from '../../errors/internalFlowiseError'
-import { StatusCodes } from 'http-status-codes'
+import { requireRequestBody, requireParamId } from '../../utils/requestValidation'
 
 const getAllChatMessageFeedback = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: feedbackController.getAllChatMessageFeedback - id not provided!`
-            )
-        }
-        const chatflowid = req.params.id
+        const chatflowid = requireParamId(req, 'feedbackController.getAllChatMessageFeedback')
         const chatId = req.query?.chatId as string | undefined
         const sortOrder = req.query?.order as string | undefined
         const startDate = req.query?.startDate as string | undefined
@@ -26,12 +19,7 @@ const getAllChatMessageFeedback = async (req: Request, res: Response, next: Next
 
 const createChatMessageFeedbackForChatflow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: feedbackController.createChatMessageFeedbackForChatflow - body not provided!`
-            )
-        }
+        requireRequestBody(req, 'feedbackController.createChatMessageFeedbackForChatflow')
         await validateFeedbackForCreation(req.body)
         const apiResponse = await feedbackService.createChatMessageFeedbackForChatflow(req.body)
         return res.json(apiResponse)
@@ -42,20 +30,10 @@ const createChatMessageFeedbackForChatflow = async (req: Request, res: Response,
 
 const updateChatMessageFeedbackForChatflow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: feedbackController.updateChatMessageFeedbackForChatflow - body not provided!`
-            )
-        }
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(
-                StatusCodes.PRECONDITION_FAILED,
-                `Error: feedbackController.updateChatMessageFeedbackForChatflow - id not provided!`
-            )
-        }
-        await validateFeedbackForUpdate(req.params.id, req.body)
-        const apiResponse = await feedbackService.updateChatMessageFeedbackForChatflow(req.params.id, req.body)
+        requireRequestBody(req, 'feedbackController.updateChatMessageFeedbackForChatflow')
+        const id = requireParamId(req, 'feedbackController.updateChatMessageFeedbackForChatflow')
+        await validateFeedbackForUpdate(id, req.body)
+        const apiResponse = await feedbackService.updateChatMessageFeedbackForChatflow(id, req.body)
         return res.json(apiResponse)
     } catch (error) {
         next(error)

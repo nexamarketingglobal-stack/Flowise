@@ -4,6 +4,7 @@ import { LoggedInUser } from '../../enterprise/Interface.Enterprise'
 import { InternalFlowiseError } from '../../errors/internalFlowiseError'
 import apikeyService from '../../services/apikey'
 import { getPageAndLimitParams } from '../../utils/pagination'
+import { requireParamId, requireParam, requireWorkspaceId } from '../../utils/requestValidation'
 
 // Get api keys
 const getAllApiKeys = async (req: Request, res: Response, next: NextFunction) => {
@@ -48,9 +49,7 @@ const createApiKey = async (req: Request, res: Response, next: NextFunction) => 
 // Update api key
 const updateApiKey = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: apikeyController.updateApiKey - id not provided!`)
-        }
+        requireParamId(req, 'apikeyController.updateApiKey')
         if (typeof req.body === 'undefined' || !req.body.keyName) {
             throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: apikeyController.updateApiKey - keyName not provided!`)
         }
@@ -76,13 +75,9 @@ const updateApiKey = async (req: Request, res: Response, next: NextFunction) => 
 // Delete api key
 const deleteApiKey = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.id) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: apikeyController.deleteApiKey - id not provided!`)
-        }
-        if (!req.user?.activeWorkspaceId) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Workspace ID is required`)
-        }
-        const apiResponse = await apikeyService.deleteApiKey(req.params.id, req.user?.activeWorkspaceId)
+        const id = requireParamId(req, 'apikeyController.deleteApiKey')
+        const workspaceId = requireWorkspaceId(req, 'apikeyController.deleteApiKey')
+        const apiResponse = await apikeyService.deleteApiKey(id, workspaceId)
         return res.json(apiResponse)
     } catch (error) {
         next(error)
@@ -92,9 +87,7 @@ const deleteApiKey = async (req: Request, res: Response, next: NextFunction) => 
 // Verify api key
 const verifyApiKey = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (typeof req.params === 'undefined' || !req.params.apikey) {
-            throw new InternalFlowiseError(StatusCodes.PRECONDITION_FAILED, `Error: apikeyController.verifyApiKey - apikey not provided!`)
-        }
+        requireParam(req, 'apikey', 'apikeyController.verifyApiKey')
         const apiResponse = await apikeyService.verifyApiKey(req.params.apikey)
         return res.json(apiResponse)
     } catch (error) {
